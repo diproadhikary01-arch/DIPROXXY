@@ -57,16 +57,22 @@ jobs:
           import xml.etree.ElementTree as ET
 
           path = "android/app/src/main/AndroidManifest.xml"
+
+          android_ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", android_ns)
+
           tree = ET.parse(path)
           root = tree.getroot()
 
-          ns = "{http://schemas.android.com/apk/res/android}"
-          activity = root.find("application/activity")
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("Application element not found")
 
+          activity = application.find("activity")
           if activity is None:
               raise SystemExit("MainActivity not found")
 
-          activity.set(ns + "screenOrientation", "landscape")
+          activity.set("{" + android_ns + "}screenOrientation", "landscape")
 
           tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
