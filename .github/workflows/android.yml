@@ -1,0 +1,76 @@
+
+name: Build DIPROXXY Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Prepare DIPROXXY
+        run: |
+          mkdir -p www
+          cp index.html style.css game.js weapons.js www/
+
+          cat > package.json <<'EOF'
+          {
+            "name": "diproxx y",
+            "version": "1.0.0",
+            "private": true,
+            "scripts": {
+              "build": "echo DIPROXXY ready"
+            }
+          }
+          EOF
+
+          sed -i 's/diproxx y/diproxxy/' package.json
+
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.diproxxy.game",
+            "appName": "DIPROXXY",
+            "webDir": "www"
+          }
+          EOF
+
+      - name: Install Capacitor
+        run: |
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+      - name: Add Android Platform
+        run: npx cap add android
+
+      - name: Sync Android Project
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload DIPROXXY APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DIPROXXY-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
