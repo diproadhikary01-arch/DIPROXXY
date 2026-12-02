@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
 
@@ -34,9 +35,17 @@
 
     <!-- GAME HUD -->
     <div id="hud">
+
         HP: <span id="hp">100</span>
+
         |
+
         SCORE: <span id="score">0</span>
+
+        <div id="weaponDisplay">
+            WEAPON: <span id="weaponName">PISTOL</span>
+        </div>
+
     </div>
 
     <!-- MOBILE CONTROLS -->
@@ -60,10 +69,29 @@
 
         </div>
 
+        <!-- WEAPON SWITCHING -->
+        <div class="group">
+
+            <button id="previousWeapon"
+                    onclick="switchWeapon('previous')">
+                PREV
+            </button>
+
+            <button id="nextWeapon"
+                    onclick="switchWeapon('next')">
+                NEXT
+            </button>
+
+        </div>
+
     </div>
+
+    <!-- WEAPON SYSTEM -->
+    <script src="weapons.js"></script>
 
     <!-- GAME ENGINE -->
     <script src="game.js"></script>
 
 </body>
+
 </html>
