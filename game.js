@@ -1,8 +1,8 @@
 
-// ========================================
-// DIPROXXY - CLASSIC 2D GAME ENGINE
-// VERSION 0.3
-// ========================================
+/* ========================================
+   DIPROXXY - CLASSIC 2D GAME ENGINE
+   VERSION 0.4
+======================================== */
 
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
@@ -11,9 +11,11 @@ const hpText = document.getElementById("hp");
 const scoreText = document.getElementById("score");
 const menu = document.getElementById("menu");
 const controls = document.getElementById("controls");
+const hud = document.getElementById("hud");
 const gameOver = document.getElementById("gameOver");
 const finalScore = document.getElementById("finalScore");
 const grenadeText = document.getElementById("grenadeCount");
+const settingsMenu = document.getElementById("settingsMenu");
 
 let W = innerWidth;
 let H = innerHeight;
@@ -41,6 +43,22 @@ let bullets = [];
 let particles = [];
 let grenades = [];
 
+/* ========================================
+   LANDSCAPE REQUEST
+======================================== */
+
+function requestLandscape() {
+    if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock("landscape").catch(() => {
+            console.log("Landscape lock unavailable on this device.");
+        });
+    }
+}
+
+/* ========================================
+   CANVAS RESIZE
+======================================== */
+
 function resizeCanvas() {
     W = innerWidth;
     H = innerHeight;
@@ -50,11 +68,13 @@ function resizeCanvas() {
 }
 
 resizeCanvas();
-window.addEventListener("resize", resizeCanvas);
 
-// ========================================
-// PLAYER
-// ========================================
+window.addEventListener("resize", resizeCanvas);
+window.addEventListener("orientationchange", resizeCanvas);
+
+/* ========================================
+   PLAYER
+======================================== */
 
 function createPlayer() {
     return {
@@ -71,13 +91,13 @@ function createPlayer() {
     };
 }
 
-// ========================================
-// BOTS
-// ========================================
+/* ========================================
+   BOTS
+======================================== */
 
 function createBot(x) {
     return {
-        x,
+        x: Math.max(0, Math.min(W - 30, x)),
         y: H - FLOOR_HEIGHT - 60,
         vx: 0,
         vy: 0,
@@ -97,12 +117,14 @@ function spawnBots() {
     }
 }
 
-// ========================================
-// GAME START
-// ========================================
+/* ========================================
+   GAME START
+======================================== */
 
 function startGame() {
     if (running) return;
+
+    requestLandscape();
 
     score = 0;
     bullets = [];
@@ -117,8 +139,13 @@ function startGame() {
     spawnBots();
 
     if (menu) menu.style.display = "none";
+    if (settingsMenu) settingsMenu.style.display = "none";
     if (gameOver) gameOver.style.display = "none";
+
+    if (hud) hud.style.display = "flex";
     if (controls) controls.style.display = "flex";
+
+    Object.keys(input).forEach(key => input[key] = false);
 
     running = true;
 
@@ -126,27 +153,43 @@ function startGame() {
         WeaponSystem.reset();
     }
 
-    showWeapon();
     updateHUD();
 
     cancelAnimationFrame(animationId);
     gameLoop();
 }
 
-// ========================================
-// RESTART
-// ========================================
+/* ========================================
+   RESTART
+======================================== */
 
 function restartGame() {
     running = false;
     cancelAnimationFrame(animationId);
-
     startGame();
 }
 
-// ========================================
-// GAME OVER
-// ========================================
+/* ========================================
+   BACK TO MENU
+======================================== */
+
+function backToMenu() {
+    running = false;
+
+    cancelAnimationFrame(animationId);
+
+    Object.keys(input).forEach(key => input[key] = false);
+
+    if (hud) hud.style.display = "none";
+    if (controls) controls.style.display = "none";
+    if (gameOver) gameOver.style.display = "none";
+    if (settingsMenu) settingsMenu.style.display = "none";
+    if (menu) menu.style.display = "flex";
+}
+
+/* ========================================
+   GAME OVER
+======================================== */
 
 function showGameOver() {
     running = false;
@@ -158,9 +201,9 @@ function showGameOver() {
     cancelAnimationFrame(animationId);
 }
 
-// ========================================
-// PLAYER MOVEMENT
-// ========================================
+/* ========================================
+   PLAYER MOVEMENT
+======================================== */
 
 function updatePlayer() {
     if (!player || !player.alive) return;
@@ -223,12 +266,12 @@ function updatePlayer() {
     }
 }
 
-// ========================================
-// SHOOTING
-// ========================================
+/* ========================================
+   SHOOTING
+======================================== */
 
 function shoot() {
-    if (!input.shoot || !player.alive) return;
+    if (!input.shoot || !player || !player.alive) return;
 
     if (typeof WeaponSystem === "undefined") return;
 
@@ -243,9 +286,9 @@ function shoot() {
     }
 }
 
-// ========================================
-// BOT AI
-// ========================================
+/* ========================================
+   BOT AI
+======================================== */
 
 function updateBots() {
     bots.forEach(bot => {
@@ -277,7 +320,6 @@ function updateBots() {
             bot.vy = 0;
         }
 
-        // Cartoon contact damage
         const touching =
             player.x < bot.x + bot.width &&
             player.x + player.width > bot.x &&
@@ -304,9 +346,9 @@ function updateBots() {
     }
 }
 
-// ========================================
-// BULLETS
-// ========================================
+/* ========================================
+   BULLETS
+======================================== */
 
 function updateBullets() {
     bullets.forEach(bullet => {
@@ -353,12 +395,12 @@ function updateBullets() {
     );
 }
 
-// ========================================
-// GRENADE SYSTEM
-// ========================================
+/* ========================================
+   GRENADE SYSTEM
+======================================== */
 
 function throwGrenade() {
-    if (!running || grenadeCount <= 0) return;
+    if (!running || grenadeCount <= 0 || !player) return;
 
     grenadeCount--;
 
@@ -420,9 +462,9 @@ function updateGrenades() {
     grenades = grenades.filter(g => !g.exploded);
 }
 
-// ========================================
-// PARTICLES
-// ========================================
+/* ========================================
+   PARTICLES
+======================================== */
 
 function createParticles(x, y) {
     for (let i = 0; i < 8; i++) {
@@ -446,14 +488,15 @@ function updateParticles() {
     particles = particles.filter(p => p.life > 0);
 }
 
-// ========================================
-// CHARACTER DRAW
-// ========================================
+/* ========================================
+   CHARACTER DRAW
+======================================== */
 
 function drawCharacter(character, color) {
     ctx.save();
 
     ctx.fillStyle = color;
+
     ctx.fillRect(
         character.x,
         character.y,
@@ -462,6 +505,7 @@ function drawCharacter(character, color) {
     );
 
     ctx.fillStyle = "#f0c39c";
+
     ctx.fillRect(
         character.x + 5,
         character.y - 15,
@@ -470,6 +514,7 @@ function drawCharacter(character, color) {
     );
 
     ctx.fillStyle = "#303b49";
+
     ctx.fillRect(
         character.x + 3,
         character.y - 17,
@@ -510,9 +555,9 @@ function drawCharacter(character, color) {
     ctx.restore();
 }
 
-// ========================================
-// BACKGROUND
-// ========================================
+/* ========================================
+   BACKGROUND
+======================================== */
 
 function drawBackground() {
     const floor = H - FLOOR_HEIGHT;
@@ -554,9 +599,9 @@ function drawBackground() {
     ctx.fillRect(0, floor + 12, W, 8);
 }
 
-// ========================================
-// DRAW GAME
-// ========================================
+/* ========================================
+   DRAW GAME
+======================================== */
 
 function drawGame() {
     ctx.clearRect(0, 0, W, H);
@@ -582,6 +627,7 @@ function drawGame() {
 
     grenades.forEach(g => {
         ctx.fillStyle = "#34472e";
+
         ctx.beginPath();
         ctx.arc(g.x, g.y, 7, 0, Math.PI * 2);
         ctx.fill();
@@ -595,25 +641,33 @@ function drawGame() {
     });
 }
 
-// ========================================
-// HUD
-// ========================================
+/* ========================================
+   HUD
+======================================== */
 
 function updateHUD() {
     if (!player) return;
 
-    if (hpText) hpText.textContent = Math.max(0, player.hp);
-    if (scoreText) scoreText.textContent = score;
-    if (grenadeText) grenadeText.textContent = grenadeCount;
+    if (hpText) {
+        hpText.textContent = Math.max(0, player.hp);
+    }
+
+    if (scoreText) {
+        scoreText.textContent = score;
+    }
+
+    if (grenadeText) {
+        grenadeText.textContent = grenadeCount;
+    }
 
     if (typeof showWeapon === "function") {
         showWeapon();
     }
 }
 
-// ========================================
-// MAIN GAME LOOP
-// ========================================
+/* ========================================
+   MAIN GAME LOOP
+======================================== */
 
 function gameLoop() {
     if (!running) return;
@@ -639,9 +693,9 @@ function gameLoop() {
     animationId = requestAnimationFrame(gameLoop);
 }
 
-// ========================================
-// MOBILE CONTROLS
-// ========================================
+/* ========================================
+   MOBILE CONTROLS
+======================================== */
 
 function bindButton(id, action) {
     const button = document.getElementById(id);
@@ -650,7 +704,9 @@ function bindButton(id, action) {
 
     button.addEventListener("pointerdown", e => {
         e.preventDefault();
+
         input[action] = true;
+
         button.setPointerCapture(e.pointerId);
     });
 
@@ -669,9 +725,9 @@ bindButton("jump", "jump");
 bindButton("jet", "jet");
 bindButton("shoot", "shoot");
 
-// ========================================
-// KEYBOARD CONTROLS
-// ========================================
+/* ========================================
+   KEYBOARD CONTROLS
+======================================== */
 
 window.addEventListener("keydown", e => {
     if (e.code === "ArrowLeft" || e.code === "KeyA")
@@ -680,8 +736,10 @@ window.addEventListener("keydown", e => {
     if (e.code === "ArrowRight" || e.code === "KeyD")
         input.right = true;
 
-    if (e.code === "Space")
+    if (e.code === "Space") {
+        e.preventDefault();
         input.jump = true;
+    }
 
     if (e.code === "KeyW")
         input.jet = true;
@@ -710,8 +768,8 @@ window.addEventListener("keyup", e => {
         input.shoot = false;
 });
 
-// ========================================
-// READY
-// ========================================
+/* ========================================
+   READY
+======================================== */
 
-console.log("DIPROXXY ENGINE VERSION 0.3 LOADED");
+console.log("DIPROXXY ENGINE VERSION 0.4 LOADED");
