@@ -1,7 +1,7 @@
 
 // ========================================
 // DIPROXXY - CLASSIC 2D GAME ENGINE
-// Version 0.1
+// Version 0.2
 // ========================================
 
 const canvas = document.getElementById("game");
@@ -18,7 +18,6 @@ let H = innerHeight;
 let running = false;
 let animationId = null;
 let score = 0;
-let lastShot = 0;
 let lastBotSpawn = 0;
 
 const FLOOR_HEIGHT = 70;
@@ -76,7 +75,7 @@ function createPlayer() {
 
 function createBot(x) {
     return {
-        x: x,
+        x,
         y: H - FLOOR_HEIGHT - 60,
         vx: 0,
         vy: 0,
@@ -84,8 +83,7 @@ function createBot(x) {
         width: 30,
         height: 43,
         direction: -1,
-        alive: true,
-        nextShot: 0
+        alive: true
     };
 }
 
@@ -107,6 +105,7 @@ function startGame() {
     score = 0;
     bullets = [];
     particles = [];
+    lastBotSpawn = Date.now();
 
     player = createPlayer();
 
@@ -117,6 +116,7 @@ function startGame() {
 
     running = true;
 
+    showWeapon();
     updateHUD();
 
     cancelAnimationFrame(animationId);
@@ -128,7 +128,6 @@ function startGame() {
 // ========================================
 
 function updatePlayer() {
-
     if (!player.alive) return;
 
     const acceleration = 0.65;
@@ -188,7 +187,7 @@ function updatePlayer() {
         player.onGround = false;
     }
 
-    // Keep player inside screen
+    // Screen boundary
     if (player.y < 0) {
         player.y = 0;
         player.vy = 0;
@@ -196,27 +195,21 @@ function updatePlayer() {
 }
 
 // ========================================
-// SHOOTING
+// SHOOTING - WEAPON SYSTEM
 // ========================================
 
 function shoot() {
+    if (!input.shoot || !player.alive) return;
 
-    const now = Date.now();
+    if (typeof WeaponSystem === "undefined") return;
 
-    if (!input.shoot) return;
-    if (now - lastShot < 250) return;
-    if (!player.alive) return;
+    const shots = WeaponSystem.shoot(
+        player.x + player.width / 2,
+        player.y + 18,
+        player.direction
+    );
 
-    bullets.push({
-        x: player.x + player.width / 2,
-        y: player.y + 18,
-        vx: player.direction * 10,
-        vy: 0,
-        owner: "player",
-        life: 100
-    });
-
-    lastShot = now;
+    bullets.push(...shots);
 }
 
 // ========================================
@@ -224,19 +217,14 @@ function shoot() {
 // ========================================
 
 function updateBots() {
-
     bots.forEach(bot => {
-
         if (!bot.alive) return;
 
         const distance = player.x - bot.x;
 
         if (Math.abs(distance) < 450) {
-
             bot.direction = distance > 0 ? 1 : -1;
-
             bot.vx = bot.direction * 1.1;
-
         } else {
             bot.vx = 0;
         }
@@ -263,9 +251,10 @@ function updateBots() {
     bots = bots.filter(bot => bot.alive);
 
     // Respawn bots
-    if (bots.length < 4 &&
-        Date.now() - lastBotSpawn > 2000) {
-
+    if (
+        bots.length < 4 &&
+        Date.now() - lastBotSpawn > 2000
+    ) {
         bots.push(createBot(W - 60));
         lastBotSpawn = Date.now();
     }
@@ -276,8 +265,8 @@ function updateBots() {
 // ========================================
 
 function updateBullets() {
-
     bullets.forEach(bullet => {
+        if (bullet.life <= 0) return;
 
         bullet.x += bullet.vx;
         bullet.y += bullet.vy;
@@ -285,10 +274,8 @@ function updateBullets() {
         bullet.life--;
 
         if (bullet.owner === "player") {
-
             bots.forEach(bot => {
-
-                if (!bot.alive) return;
+                if (!bot.alive || bullet.life <= 0) return;
 
                 const hit =
                     bullet.x > bot.x - 5 &&
@@ -297,12 +284,10 @@ function updateBullets() {
                     bullet.y < bot.y + bot.height;
 
                 if (hit) {
-
-                    bot.hp--;
+                    bot.hp -= bullet.damage || 1;
                     bullet.life = 0;
 
                     if (bot.hp <= 0) {
-
                         bot.alive = false;
                         score += 10;
 
@@ -319,7 +304,9 @@ function updateBullets() {
     bullets = bullets.filter(b =>
         b.life > 0 &&
         b.x > -20 &&
-        b.x < W + 20
+        b.x < W + 20 &&
+        b.y > -20 &&
+        b.y < H + 20
     );
 }
 
@@ -328,12 +315,10 @@ function updateBullets() {
 // ========================================
 
 function createParticles(x, y) {
-
     for (let i = 0; i < 8; i++) {
-
         particles.push({
-            x: x,
-            y: y,
+            x,
+            y,
             vx: (Math.random() - 0.5) * 5,
             vy: (Math.random() - 0.5) * 5,
             life: 25
@@ -342,7 +327,6 @@ function createParticles(x, y) {
 }
 
 function updateParticles() {
-
     particles.forEach(p => {
         p.x += p.vx;
         p.y += p.vy;
@@ -357,7 +341,6 @@ function updateParticles() {
 // ========================================
 
 function drawCharacter(character, color) {
-
     ctx.save();
 
     // Body
@@ -427,7 +410,6 @@ function drawCharacter(character, color) {
 // ========================================
 
 function drawBackground() {
-
     const floor = H - FLOOR_HEIGHT;
 
     // Sky
@@ -438,7 +420,6 @@ function drawBackground() {
     ctx.fillStyle = "#ffffff80";
 
     for (let i = 0; i < 5; i++) {
-
         let x = (i * 190 + 60) % W;
 
         ctx.beginPath();
@@ -477,7 +458,6 @@ function drawBackground() {
 // ========================================
 
 function drawGame() {
-
     ctx.clearRect(0, 0, W, H);
 
     drawBackground();
@@ -492,8 +472,7 @@ function drawGame() {
 
     // Bullets
     bullets.forEach(bullet => {
-
-        ctx.fillStyle = "#ffe66b";
+        ctx.fillStyle = bullet.color || "#ffe66b";
 
         ctx.fillRect(
             bullet.x,
@@ -505,9 +484,7 @@ function drawGame() {
 
     // Particles
     particles.forEach(p => {
-
         ctx.fillStyle = "#ffbb55";
-
         ctx.globalAlpha = p.life / 25;
 
         ctx.fillRect(p.x, p.y, 4, 4);
@@ -521,7 +498,6 @@ function drawGame() {
 // ========================================
 
 function updateHUD() {
-
     hpText.textContent = player.hp;
     scoreText.textContent = score;
 }
@@ -531,7 +507,6 @@ function updateHUD() {
 // ========================================
 
 function gameLoop() {
-
     if (!running) return;
 
     updatePlayer();
@@ -543,7 +518,6 @@ function gameLoop() {
     updateParticles();
 
     drawGame();
-
     updateHUD();
 
     animationId = requestAnimationFrame(gameLoop);
@@ -554,13 +528,11 @@ function gameLoop() {
 // ========================================
 
 function bindButton(id, action) {
-
     const button = document.getElementById(id);
 
     if (!button) return;
 
     button.addEventListener("pointerdown", e => {
-
         e.preventDefault();
 
         input[action] = true;
@@ -568,7 +540,7 @@ function bindButton(id, action) {
         button.setPointerCapture(e.pointerId);
     });
 
-    const release = e => {
+    const release = () => {
         input[action] = false;
     };
 
@@ -588,7 +560,6 @@ bindButton("shoot", "shoot");
 // ========================================
 
 window.addEventListener("keydown", e => {
-
     if (e.code === "ArrowLeft" || e.code === "KeyA")
         input.left = true;
 
@@ -606,7 +577,6 @@ window.addEventListener("keydown", e => {
 });
 
 window.addEventListener("keyup", e => {
-
     if (e.code === "ArrowLeft" || e.code === "KeyA")
         input.left = false;
 
