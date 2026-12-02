@@ -36,9 +36,11 @@
     <!-- GAME HUD -->
     <div id="hud">
 
-        HP: <span id="hp">100</span>
-        |
-        SCORE: <span id="score">0</span>
+        <div class="hud-row">
+            HP: <span id="hp">100</span>
+            <span class="separator">|</span>
+            SCORE: <span id="score">0</span>
+        </div>
 
         <div id="weaponDisplay">
             WEAPON: <span id="weaponName">PISTOL</span>
@@ -55,19 +57,7 @@
     </div>
 
     <!-- GAME OVER -->
-    <div id="gameOver"
-         style="
-         display:none;
-         position:fixed;
-         inset:0;
-         background:rgba(0,0,0,0.9);
-         color:white;
-         z-index:20;
-         align-items:center;
-         justify-content:center;
-         flex-direction:column;
-         text-align:center;
-         ">
+    <div id="gameOver">
 
         <h1>GAME OVER</h1>
 
@@ -85,62 +75,37 @@
     <!-- MOBILE CONTROLS -->
     <div class="controls" id="controls">
 
-        <!-- MOVEMENT -->
         <div class="group">
-
             <button id="left">◀</button>
-
             <button id="right">▶</button>
-
         </div>
 
-        <!-- ACTIONS -->
         <div class="group">
-
             <button id="jump">JUMP</button>
-
             <button id="jet">JET</button>
-
             <button id="shoot">FIRE</button>
-
         </div>
 
-        <!-- WEAPON SWITCHING -->
         <div class="group">
-
-            <button id="previousWeapon">
-                PREV
-            </button>
-
-            <button id="nextWeapon">
-                NEXT
-            </button>
-
+            <button id="previousWeapon">PREV</button>
+            <button id="nextWeapon">NEXT</button>
         </div>
 
-        <!-- EXTRA ACTIONS -->
         <div class="group">
-
-            <button id="reload"
-                    onclick="reloadWeapon()">
+            <button id="reload" onclick="reloadWeapon()">
                 RELOAD
             </button>
 
-            <button id="grenade"
-                    onclick="throwGrenade()">
+            <button id="grenade" onclick="throwGrenade()">
                 GRENADE
             </button>
-
         </div>
 
     </div>
 
-    <!-- WEAPON SYSTEM -->
+    <!-- SCRIPTS -->
     <script src="weapons.js"></script>
-
-    <!-- GAME ENGINE -->
     <script src="game.js"></script>
 
 </body>
-
 </html>
