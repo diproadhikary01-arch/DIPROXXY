@@ -1,41 +1,46 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-
     <meta name="theme-color" content="#10131c">
-
     <title>DIPROXXY</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <!-- GAME CANVAS -->
     <canvas id="game"></canvas>
 
     <!-- MAIN MENU -->
     <div id="menu">
-
         <h1>DIPROXXY</h1>
-
         <p>CLASSIC 2D BATTLE</p>
 
-        <button onclick="startGame()">
-            PLAY GAME
-        </button>
-
+        <button onclick="startGame()">PLAY GAME</button>
+        <button onclick="openSettings()">SETTINGS</button>
     </div>
 
-    <!-- GAME HUD -->
-    <div id="hud">
+    <!-- SETTINGS -->
+    <div id="settingsMenu" style="display:none;">
+        <h1>SETTINGS</h1>
 
+        <p>GAME ORIENTATION: LANDSCAPE</p>
+
+        <p>
+            SOUND:
+            <button id="soundButton" onclick="toggleSound()">ON</button>
+        </p>
+
+        <p>CONTROLS: MOBILE TOUCH</p>
+
+        <button onclick="closeSettings()">BACK</button>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud">
         <div class="hud-row">
             HP: <span id="hp">100</span>
             <span class="separator">|</span>
@@ -46,30 +51,16 @@
             WEAPON: <span id="weaponName">PISTOL</span>
         </div>
 
-        <div>
-            AMMO: <span id="ammo">12</span>
-        </div>
-
-        <div>
-            GRENADES: <span id="grenadeCount">3</span>
-        </div>
-
+        <div>AMMO: <span id="ammo">12</span></div>
+        <div>GRENADES: <span id="grenadeCount">3</span></div>
     </div>
 
     <!-- GAME OVER -->
     <div id="gameOver">
-
         <h1>GAME OVER</h1>
-
-        <p>
-            YOUR SCORE:
-            <span id="finalScore">0</span>
-        </p>
-
-        <button onclick="restartGame()">
-            PLAY AGAIN
-        </button>
-
+        <p>YOUR SCORE: <span id="finalScore">0</span></p>
+        <button onclick="restartGame()">PLAY AGAIN</button>
+        <button onclick="backToMenu()">MAIN MENU</button>
     </div>
 
     <!-- MOBILE CONTROLS -->
@@ -92,18 +83,41 @@
         </div>
 
         <div class="group">
-            <button id="reload" onclick="reloadWeapon()">
-                RELOAD
-            </button>
-
-            <button id="grenade" onclick="throwGrenade()">
-                GRENADE
-            </button>
+            <button id="reload" onclick="reloadWeapon()">RELOAD</button>
+            <button id="grenade" onclick="throwGrenade()">GRENADE</button>
         </div>
 
     </div>
 
-    <!-- SCRIPTS -->
+    <script>
+        let soundEnabled = true;
+
+        function openSettings() {
+            document.getElementById("menu").style.display = "none";
+            document.getElementById("settingsMenu").style.display = "flex";
+        }
+
+        function closeSettings() {
+            document.getElementById("settingsMenu").style.display = "none";
+            document.getElementById("menu").style.display = "flex";
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById("soundButton").textContent =
+                soundEnabled ? "ON" : "OFF";
+        }
+
+        function backToMenu() {
+            if (typeof running !== "undefined") running = false;
+
+            document.getElementById("gameOver").style.display = "none";
+            document.getElementById("hud").style.display = "none";
+            document.getElementById("controls").style.display = "none";
+            document.getElementById("menu").style.display = "flex";
+        }
+    </script>
+
     <script src="weapons.js"></script>
     <script src="game.js"></script>
 
