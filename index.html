@@ -37,20 +37,55 @@
     <div id="hud">
 
         HP: <span id="hp">100</span>
-
         |
-
         SCORE: <span id="score">0</span>
 
         <div id="weaponDisplay">
             WEAPON: <span id="weaponName">PISTOL</span>
         </div>
 
+        <div>
+            AMMO: <span id="ammo">12</span>
+        </div>
+
+        <div>
+            GRENADES: <span id="grenadeCount">3</span>
+        </div>
+
+    </div>
+
+    <!-- GAME OVER -->
+    <div id="gameOver"
+         style="
+         display:none;
+         position:fixed;
+         inset:0;
+         background:rgba(0,0,0,0.9);
+         color:white;
+         z-index:20;
+         align-items:center;
+         justify-content:center;
+         flex-direction:column;
+         text-align:center;
+         ">
+
+        <h1>GAME OVER</h1>
+
+        <p>
+            YOUR SCORE:
+            <span id="finalScore">0</span>
+        </p>
+
+        <button onclick="restartGame()">
+            PLAY AGAIN
+        </button>
+
     </div>
 
     <!-- MOBILE CONTROLS -->
     <div class="controls" id="controls">
 
+        <!-- MOVEMENT -->
         <div class="group">
 
             <button id="left">◀</button>
@@ -59,6 +94,7 @@
 
         </div>
 
+        <!-- ACTIONS -->
         <div class="group">
 
             <button id="jump">JUMP</button>
@@ -72,14 +108,27 @@
         <!-- WEAPON SWITCHING -->
         <div class="group">
 
-            <button id="previousWeapon"
-                    onclick="switchWeapon('previous')">
+            <button id="previousWeapon">
                 PREV
             </button>
 
-            <button id="nextWeapon"
-                    onclick="switchWeapon('next')">
+            <button id="nextWeapon">
                 NEXT
+            </button>
+
+        </div>
+
+        <!-- EXTRA ACTIONS -->
+        <div class="group">
+
+            <button id="reload"
+                    onclick="reloadWeapon()">
+                RELOAD
+            </button>
+
+            <button id="grenade"
+                    onclick="throwGrenade()">
+                GRENADE
             </button>
 
         </div>
