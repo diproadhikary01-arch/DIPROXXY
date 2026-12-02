@@ -1,7 +1,7 @@
 
 // ========================================
 // DIPROXXY - WEAPON SYSTEM
-// Version 0.1
+// VERSION 0.3
 // ========================================
 
 const WeaponSystem = (() => {
@@ -14,7 +14,8 @@ const WeaponSystem = (() => {
             fireRate: 350,
             bulletSpeed: 9,
             color: "#ffe66b",
-            ammo: Infinity,
+            magazine: 12,
+            ammo: 12,
             unlocked: true
         },
         {
@@ -24,7 +25,8 @@ const WeaponSystem = (() => {
             fireRate: 750,
             bulletSpeed: 8,
             color: "#ff9b42",
-            ammo: Infinity,
+            magazine: 5,
+            ammo: 5,
             unlocked: true
         },
         {
@@ -34,7 +36,8 @@ const WeaponSystem = (() => {
             fireRate: 120,
             bulletSpeed: 12,
             color: "#a8ff70",
-            ammo: Infinity,
+            magazine: 30,
+            ammo: 30,
             unlocked: true
         },
         {
@@ -44,20 +47,25 @@ const WeaponSystem = (() => {
             fireRate: 1000,
             bulletSpeed: 17,
             color: "#80dfff",
-            ammo: Infinity,
+            magazine: 5,
+            ammo: 5,
             unlocked: true
         }
     ];
 
     let currentIndex = 0;
     let lastShot = 0;
+    let reloading = false;
+    let reloadTimer = null;
 
     function current() {
         return weapons[currentIndex];
     }
 
     function next() {
-        currentIndex = (currentIndex + 1) % weapons.length;
+        currentIndex =
+            (currentIndex + 1) % weapons.length;
+
         return current();
     }
 
@@ -72,18 +80,26 @@ const WeaponSystem = (() => {
         return weapons;
     }
 
+    // ====================================
+    // SHOOT
+    // ====================================
+
     function shoot(x, y, direction) {
 
         const weapon = current();
         const now = Date.now();
+
+        if (reloading || weapon.ammo <= 0) {
+            return [];
+        }
 
         if (now - lastShot < weapon.fireRate) {
             return [];
         }
 
         lastShot = now;
+        weapon.ammo--;
 
-        // Shotgun fires multiple pellets
         if (weapon.id === "shotgun") {
 
             return [-0.18, -0.09, 0, 0.09, 0.18].map(angle => ({
@@ -110,12 +126,73 @@ const WeaponSystem = (() => {
         }];
     }
 
+    // ====================================
+    // RELOAD
+    // ====================================
+
+    function reload() {
+
+        if (reloading) return false;
+
+        const weapon = current();
+
+        if (weapon.ammo >= weapon.magazine) {
+            return false;
+        }
+
+        reloading = true;
+        showWeapon();
+
+        const reloadWeaponIndex = currentIndex;
+
+        reloadTimer = setTimeout(() => {
+
+            weapons[reloadWeaponIndex].ammo =
+                weapons[reloadWeaponIndex].magazine;
+
+            reloading = false;
+            reloadTimer = null;
+
+            showWeapon();
+
+        }, 1500);
+
+        return true;
+    }
+
+    // ====================================
+    // RESET
+    // ====================================
+
+    function reset() {
+
+        if (reloadTimer !== null) {
+            clearTimeout(reloadTimer);
+        }
+
+        weapons.forEach(weapon => {
+            weapon.ammo = weapon.magazine;
+        });
+
+        currentIndex = 0;
+        lastShot = 0;
+        reloading = false;
+        reloadTimer = null;
+    }
+
+    function getReloading() {
+        return reloading;
+    }
+
     return {
         current,
         next,
         previous,
         getAll,
-        shoot
+        shoot,
+        reload,
+        reset,
+        getReloading
     };
 
 })();
@@ -126,14 +203,35 @@ const WeaponSystem = (() => {
 
 function showWeapon() {
 
-    let display = document.getElementById("weaponName");
+    const weapon = WeaponSystem.current();
 
-    if (display) {
-        display.textContent = WeaponSystem.current().name;
+    const nameDisplay =
+        document.getElementById("weaponName");
+
+    const ammoDisplay =
+        document.getElementById("ammo");
+
+    if (nameDisplay) {
+        nameDisplay.textContent = weapon.name;
+    }
+
+    if (ammoDisplay) {
+        ammoDisplay.textContent =
+            WeaponSystem.getReloading()
+                ? "RELOADING..."
+                : weapon.ammo;
     }
 }
 
+// ========================================
+// SWITCH WEAPON
+// ========================================
+
 function switchWeapon(direction) {
+
+    if (typeof running !== "undefined" && !running) {
+        return;
+    }
 
     if (direction === "next") {
         WeaponSystem.next();
@@ -145,7 +243,47 @@ function switchWeapon(direction) {
 }
 
 // ========================================
-// WEAPON KEYBOARD
+// RELOAD BUTTON
+// ========================================
+
+function reloadWeapon() {
+
+    if (typeof running !== "undefined" && !running) {
+        return;
+    }
+
+    WeaponSystem.reload();
+    showWeapon();
+}
+
+// ========================================
+// MOBILE WEAPON BUTTONS
+// ========================================
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const nextButton =
+        document.getElementById("nextWeapon");
+
+    const previousButton =
+        document.getElementById("previousWeapon");
+
+    if (nextButton) {
+        nextButton.addEventListener("click", () => {
+            switchWeapon("next");
+        });
+    }
+
+    if (previousButton) {
+        previousButton.addEventListener("click", () => {
+            switchWeapon("previous");
+        });
+    }
+
+});
+
+// ========================================
+// KEYBOARD CONTROLS
 // ========================================
 
 window.addEventListener("keydown", event => {
@@ -158,4 +296,10 @@ window.addEventListener("keydown", event => {
         switchWeapon("next");
     }
 
+    if (event.code === "KeyR") {
+        reloadWeapon();
+    }
+
 });
+
+console.log("DIPROXXY WEAPON SYSTEM VERSION 0.3 LOADED");
