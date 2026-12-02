@@ -1,7 +1,7 @@
 
 // ========================================
 // DIPROXXY - CLASSIC 2D GAME ENGINE
-// Version 0.2
+// VERSION 0.3
 // ========================================
 
 const canvas = document.getElementById("game");
@@ -11,6 +11,9 @@ const hpText = document.getElementById("hp");
 const scoreText = document.getElementById("score");
 const menu = document.getElementById("menu");
 const controls = document.getElementById("controls");
+const gameOver = document.getElementById("gameOver");
+const finalScore = document.getElementById("finalScore");
+const grenadeText = document.getElementById("grenadeCount");
 
 let W = innerWidth;
 let H = innerHeight;
@@ -19,6 +22,8 @@ let running = false;
 let animationId = null;
 let score = 0;
 let lastBotSpawn = 0;
+let lastPlayerDamage = 0;
+let grenadeCount = 3;
 
 const FLOOR_HEIGHT = 70;
 
@@ -34,10 +39,7 @@ let player;
 let bots = [];
 let bullets = [];
 let particles = [];
-
-// ========================================
-// CANVAS SIZE
-// ========================================
+let grenades = [];
 
 function resizeCanvas() {
     W = innerWidth;
@@ -70,7 +72,7 @@ function createPlayer() {
 }
 
 // ========================================
-// BOT
+// BOTS
 // ========================================
 
 function createBot(x) {
@@ -105,16 +107,24 @@ function startGame() {
     score = 0;
     bullets = [];
     particles = [];
+    grenades = [];
+    grenadeCount = 3;
+
     lastBotSpawn = Date.now();
+    lastPlayerDamage = 0;
 
     player = createPlayer();
-
     spawnBots();
 
-    menu.style.display = "none";
-    controls.style.display = "flex";
+    if (menu) menu.style.display = "none";
+    if (gameOver) gameOver.style.display = "none";
+    if (controls) controls.style.display = "flex";
 
     running = true;
+
+    if (typeof WeaponSystem !== "undefined") {
+        WeaponSystem.reset();
+    }
 
     showWeapon();
     updateHUD();
@@ -124,11 +134,36 @@ function startGame() {
 }
 
 // ========================================
+// RESTART
+// ========================================
+
+function restartGame() {
+    running = false;
+    cancelAnimationFrame(animationId);
+
+    startGame();
+}
+
+// ========================================
+// GAME OVER
+// ========================================
+
+function showGameOver() {
+    running = false;
+
+    if (controls) controls.style.display = "none";
+    if (gameOver) gameOver.style.display = "flex";
+    if (finalScore) finalScore.textContent = score;
+
+    cancelAnimationFrame(animationId);
+}
+
+// ========================================
 // PLAYER MOVEMENT
 // ========================================
 
 function updatePlayer() {
-    if (!player.alive) return;
+    if (!player || !player.alive) return;
 
     const acceleration = 0.65;
     const maxSpeed = 4;
@@ -152,31 +187,26 @@ function updatePlayer() {
         Math.min(maxSpeed, player.vx)
     );
 
-    // Jump
     if (input.jump && player.onGround) {
         player.vy = -10;
         player.onGround = false;
     }
 
-    // Jetpack
     if (input.jet) {
         player.vy -= 0.55;
     }
 
-    // Gravity
     player.vy += 0.42;
     player.vy = Math.min(player.vy, 9);
 
     player.x += player.vx;
     player.y += player.vy;
 
-    // World boundaries
     player.x = Math.max(
         0,
         Math.min(W - player.width, player.x)
     );
 
-    // Ground collision
     const floor = H - FLOOR_HEIGHT;
 
     if (player.y + player.height >= floor) {
@@ -187,7 +217,6 @@ function updatePlayer() {
         player.onGround = false;
     }
 
-    // Screen boundary
     if (player.y < 0) {
         player.y = 0;
         player.vy = 0;
@@ -195,7 +224,7 @@ function updatePlayer() {
 }
 
 // ========================================
-// SHOOTING - WEAPON SYSTEM
+// SHOOTING
 // ========================================
 
 function shoot() {
@@ -209,7 +238,9 @@ function shoot() {
         player.direction
     );
 
-    bullets.push(...shots);
+    if (shots && shots.length) {
+        bullets.push(...shots);
+    }
 }
 
 // ========================================
@@ -236,7 +267,6 @@ function updateBots() {
             Math.min(W - bot.width, bot.x)
         );
 
-        // Bot gravity
         bot.vy += 0.4;
         bot.y += bot.vy;
 
@@ -246,11 +276,25 @@ function updateBots() {
             bot.y = floor - bot.height;
             bot.vy = 0;
         }
+
+        // Cartoon contact damage
+        const touching =
+            player.x < bot.x + bot.width &&
+            player.x + player.width > bot.x &&
+            player.y < bot.y + bot.height &&
+            player.y + player.height > bot.y;
+
+        if (
+            touching &&
+            Date.now() - lastPlayerDamage > 900
+        ) {
+            player.hp -= 5;
+            lastPlayerDamage = Date.now();
+        }
     });
 
     bots = bots.filter(bot => bot.alive);
 
-    // Respawn bots
     if (
         bots.length < 4 &&
         Date.now() - lastBotSpawn > 2000
@@ -261,7 +305,7 @@ function updateBots() {
 }
 
 // ========================================
-// BULLET SYSTEM
+// BULLETS
 // ========================================
 
 function updateBullets() {
@@ -269,8 +313,7 @@ function updateBullets() {
         if (bullet.life <= 0) return;
 
         bullet.x += bullet.vx;
-        bullet.y += bullet.vy;
-
+        bullet.y += bullet.vy || 0;
         bullet.life--;
 
         if (bullet.owner === "player") {
@@ -311,6 +354,73 @@ function updateBullets() {
 }
 
 // ========================================
+// GRENADE SYSTEM
+// ========================================
+
+function throwGrenade() {
+    if (!running || grenadeCount <= 0) return;
+
+    grenadeCount--;
+
+    grenades.push({
+        x: player.x + player.width / 2,
+        y: player.y + 15,
+        vx: player.direction * 5,
+        vy: -6,
+        timer: 90,
+        exploded: false
+    });
+
+    updateHUD();
+}
+
+function updateGrenades() {
+    grenades.forEach(g => {
+        if (g.exploded) return;
+
+        g.x += g.vx;
+        g.y += g.vy;
+
+        g.vy += 0.18;
+        g.timer--;
+
+        const floor = H - FLOOR_HEIGHT;
+
+        if (g.y >= floor) {
+            g.y = floor;
+            g.vy *= -0.45;
+            g.vx *= 0.7;
+        }
+
+        if (g.timer <= 0) {
+            g.exploded = true;
+
+            createParticles(g.x, g.y);
+
+            bots.forEach(bot => {
+                const dx = bot.x - g.x;
+                const dy = bot.y - g.y;
+
+                const distance = Math.sqrt(
+                    dx * dx + dy * dy
+                );
+
+                if (distance < 120 && bot.alive) {
+                    bot.hp -= 3;
+
+                    if (bot.hp <= 0) {
+                        bot.alive = false;
+                        score += 10;
+                    }
+                }
+            });
+        }
+    });
+
+    grenades = grenades.filter(g => !g.exploded);
+}
+
+// ========================================
 // PARTICLES
 // ========================================
 
@@ -337,13 +447,12 @@ function updateParticles() {
 }
 
 // ========================================
-// DRAW PLAYER
+// CHARACTER DRAW
 // ========================================
 
 function drawCharacter(character, color) {
     ctx.save();
 
-    // Body
     ctx.fillStyle = color;
     ctx.fillRect(
         character.x,
@@ -352,7 +461,6 @@ function drawCharacter(character, color) {
         character.height
     );
 
-    // Head
     ctx.fillStyle = "#f0c39c";
     ctx.fillRect(
         character.x + 5,
@@ -361,7 +469,6 @@ function drawCharacter(character, color) {
         19
     );
 
-    // Helmet
     ctx.fillStyle = "#303b49";
     ctx.fillRect(
         character.x + 3,
@@ -370,7 +477,6 @@ function drawCharacter(character, color) {
         6
     );
 
-    // Legs
     ctx.fillStyle = "#242a30";
 
     ctx.fillRect(
@@ -387,7 +493,6 @@ function drawCharacter(character, color) {
         13
     );
 
-    // Weapon
     ctx.fillStyle = "#222";
 
     const gunX =
@@ -412,25 +517,22 @@ function drawCharacter(character, color) {
 function drawBackground() {
     const floor = H - FLOOR_HEIGHT;
 
-    // Sky
     ctx.fillStyle = "#83b9d0";
     ctx.fillRect(0, 0, W, H);
 
-    // Clouds
     ctx.fillStyle = "#ffffff80";
 
     for (let i = 0; i < 5; i++) {
-        let x = (i * 190 + 60) % W;
+        const x = (i * 190 + 60) % W;
+        const y = 90 + (i % 2) * 30;
 
         ctx.beginPath();
-        ctx.arc(x, 90 + i % 2 * 30, 22, 0, Math.PI * 2);
-        ctx.arc(x + 25, 90 + i % 2 * 30, 28, 0, Math.PI * 2);
+        ctx.arc(x, y, 22, 0, Math.PI * 2);
+        ctx.arc(x + 25, y, 28, 0, Math.PI * 2);
         ctx.fill();
     }
 
-    // Mountains
     ctx.fillStyle = "#668a96";
-
     ctx.beginPath();
     ctx.moveTo(0, floor);
 
@@ -445,7 +547,6 @@ function drawBackground() {
     ctx.lineTo(0, H);
     ctx.fill();
 
-    // Ground
     ctx.fillStyle = "#526d43";
     ctx.fillRect(0, floor, W, FLOOR_HEIGHT);
 
@@ -462,15 +563,12 @@ function drawGame() {
 
     drawBackground();
 
-    // Player
     drawCharacter(player, "#293e58");
 
-    // Bots
     bots.forEach(bot => {
         drawCharacter(bot, "#a52d32");
     });
 
-    // Bullets
     bullets.forEach(bullet => {
         ctx.fillStyle = bullet.color || "#ffe66b";
 
@@ -482,13 +580,17 @@ function drawGame() {
         );
     });
 
-    // Particles
+    grenades.forEach(g => {
+        ctx.fillStyle = "#34472e";
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
     particles.forEach(p => {
         ctx.fillStyle = "#ffbb55";
         ctx.globalAlpha = p.life / 25;
-
         ctx.fillRect(p.x, p.y, 4, 4);
-
         ctx.globalAlpha = 1;
     });
 }
@@ -498,8 +600,15 @@ function drawGame() {
 // ========================================
 
 function updateHUD() {
-    hpText.textContent = player.hp;
-    scoreText.textContent = score;
+    if (!player) return;
+
+    if (hpText) hpText.textContent = Math.max(0, player.hp);
+    if (scoreText) scoreText.textContent = score;
+    if (grenadeText) grenadeText.textContent = grenadeCount;
+
+    if (typeof showWeapon === "function") {
+        showWeapon();
+    }
 }
 
 // ========================================
@@ -515,10 +624,17 @@ function gameLoop() {
     shoot();
 
     updateBullets();
+    updateGrenades();
     updateParticles();
 
     drawGame();
     updateHUD();
+
+    if (player.hp <= 0) {
+        player.hp = 0;
+        showGameOver();
+        return;
+    }
 
     animationId = requestAnimationFrame(gameLoop);
 }
@@ -534,9 +650,7 @@ function bindButton(id, action) {
 
     button.addEventListener("pointerdown", e => {
         e.preventDefault();
-
         input[action] = true;
-
         button.setPointerCapture(e.pointerId);
     });
 
@@ -574,6 +688,9 @@ window.addEventListener("keydown", e => {
 
     if (e.code === "KeyF")
         input.shoot = true;
+
+    if (e.code === "KeyG")
+        throwGrenade();
 });
 
 window.addEventListener("keyup", e => {
@@ -594,7 +711,7 @@ window.addEventListener("keyup", e => {
 });
 
 // ========================================
-// GAME ENGINE READY
+// READY
 // ========================================
 
-console.log("DIPROXXY GAME ENGINE LOADED");
+console.log("DIPROXXY ENGINE VERSION 0.3 LOADED");
