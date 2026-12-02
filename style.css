@@ -1,7 +1,7 @@
 
 /* =================================
    DIPROXXY - CLASSIC GAME DESIGN
-   VERSION 0.3
+   VERSION 0.4
 ================================= */
 
 * {
@@ -11,8 +11,7 @@
     -webkit-tap-highlight-color: transparent;
 }
 
-html,
-body {
+html, body {
     width: 100%;
     height: 100%;
     overflow: hidden;
@@ -23,7 +22,7 @@ body {
     touch-action: none;
 }
 
-/* GAME CANVAS */
+/* CANVAS */
 
 #game {
     position: fixed;
@@ -36,7 +35,7 @@ body {
 
 /* MAIN MENU */
 
-#menu {
+#menu, #settingsMenu {
     position: fixed;
     inset: 0;
     z-index: 10;
@@ -44,43 +43,37 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 20px;
-    background: radial-gradient(
-        circle at center,
-        #303d50,
-        #10131c 75%
-    );
+    gap: 18px;
+    padding: 20px;
+    text-align: center;
+    background: radial-gradient(circle at center, #303d50, #10131c 75%);
 }
 
-#menu h1 {
-    font-size: clamp(38px, 10vw, 65px);
+#menu h1, #settingsMenu h1 {
+    font-size: clamp(38px, 9vw, 65px);
     font-weight: 900;
     letter-spacing: 5px;
     color: #ff3535;
-    text-shadow:
-        0 3px 0 #781414,
-        0 0 20px #ff303080;
+    text-shadow: 0 3px 0 #781414, 0 0 20px #ff303080;
 }
 
-#menu p {
+#menu p, #settingsMenu p {
     color: #c4cbd5;
     font-size: 14px;
-    letter-spacing: 4px;
+    letter-spacing: 3px;
 }
 
-/* GENERAL BUTTONS */
+/* BUTTONS */
 
 button {
+    min-width: 145px;
     border: 2px solid #ff6464;
     border-radius: 8px;
-    background: linear-gradient(
-        #f34242,
-        #a91420
-    );
+    background: linear-gradient(#f34242, #a91420);
     color: white;
     font-weight: bold;
-    font-size: 17px;
-    padding: 13px 30px;
+    font-size: 16px;
+    padding: 13px 24px;
     cursor: pointer;
     box-shadow: 0 4px 0 #64151a;
     transition: 0.12s;
@@ -91,14 +84,37 @@ button:active {
     box-shadow: none;
 }
 
-/* GAME HUD */
+/* SETTINGS */
+
+#settingsMenu {
+    z-index: 15;
+}
+
+#settingsMenu h1 {
+    font-size: clamp(30px, 7vw, 48px);
+}
+
+#settingsMenu p {
+    letter-spacing: 1px;
+    font-size: 14px;
+}
+
+#soundButton {
+    min-width: 65px;
+    padding: 8px 12px;
+    margin-left: 10px;
+    background: linear-gradient(#286dba, #174274);
+    border-color: #75baff;
+}
+
+/* HUD */
 
 #hud {
     position: fixed;
     z-index: 5;
     top: 12px;
     left: 12px;
-    display: flex;
+    display: none;
     flex-direction: column;
     gap: 7px;
     padding: 10px 14px;
@@ -153,7 +169,7 @@ button:active {
     color: #ddd;
 }
 
-/* TOUCH CONTROLS */
+/* MOBILE CONTROLS */
 
 .controls {
     position: fixed;
@@ -175,6 +191,7 @@ button:active {
 }
 
 .controls button {
+    min-width: 0;
     width: 62px;
     height: 62px;
     padding: 0;
@@ -192,32 +209,42 @@ button:active {
     background: #e33340;
 }
 
-/* WEAPON BUTTONS */
-
-#previousWeapon,
-#nextWeapon {
+#previousWeapon, #nextWeapon {
     background: #253c55;
     border-color: #6c9bc7;
 }
-
-/* RELOAD */
 
 #reload {
     background: #9a6b20;
     border-color: #ffcf67;
 }
 
-/* GRENADE */
-
 #grenade {
     background: #435b35;
     border-color: #9ac77b;
 }
 
-/* RESPONSIVE MOBILE */
+/* LANDSCAPE LAYOUT */
+
+@media (orientation: landscape) {
+    .controls {
+        bottom: 10px;
+    }
+
+    .controls button {
+        width: 55px;
+        height: 55px;
+    }
+
+    #hud {
+        top: 8px;
+        left: 8px;
+    }
+}
+
+/* MOBILE */
 
 @media (max-width: 600px) {
-
     #menu h1 {
         letter-spacing: 3px;
     }
@@ -249,7 +276,6 @@ button:active {
 /* SMALL MOBILE */
 
 @media (max-width: 380px) {
-
     .controls button {
         width: 42px;
         height: 42px;
