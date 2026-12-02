@@ -1,190 +1,69 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>DIPROXXY</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#10131c;color:white;font-family:Arial;overflow:hidden}
-canvas{display:block;width:100vw;height:100vh;background:#83b9d0}
-#menu{position:absolute;inset:0;background:linear-gradient(#10131ceF,#202a38);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
-h1{font-size:48px;color:#ff3939;letter-spacing:4px;text-shadow:0 0 15px #ff3030}
-button{background:#d72c35;color:white;border:0;padding:14px 25px;border-radius:9px;font-size:18px;font-weight:bold}
-#hud{position:absolute;top:10px;left:12px;font-weight:bold;text-shadow:1px 1px 3px black}
-.controls{position:absolute;bottom:20px;width:100%;display:none;justify-content:space-between;padding:0 18px;pointer-events:none}
-.group{display:flex;gap:12px;align-items:end}
-.controls button{width:65px;height:65px;border-radius:50%;padding:0;font-size:13px;opacity:.85;pointer-events:auto;touch-action:none}
-</style>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <meta name="theme-color" content="#10131c">
+
+    <title>DIPROXXY</title>
+
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-<canvas id="game"></canvas>
+    <!-- GAME CANVAS -->
+    <canvas id="game"></canvas>
 
-<div id="menu">
-<h1>DIPROXXY</h1>
-<p>CLASSIC 2D BATTLE</p>
-<button onclick="startGame()">PLAY GAME</button>
-</div>
+    <!-- MAIN MENU -->
+    <div id="menu">
 
-<div id="hud">HP: <span id="hp">100</span> | SCORE: <span id="score">0</span></div>
+        <h1>DIPROXXY</h1>
 
-<div class="controls" id="controls">
-<div class="group">
-<button id="left">◀</button>
-<button id="right">▶</button>
-</div>
-<div class="group">
-<button id="jump">JUMP</button>
-<button id="jet">JET</button>
-<button id="shoot">FIRE</button>
-</div>
-</div>
+        <p>CLASSIC 2D BATTLE</p>
 
-<script>
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
+        <button onclick="startGame()">
+            PLAY GAME
+        </button>
 
-let W,H,player,bots=[],bullets=[];
-let running=false,score=0;
-let keys={left:false,right:false,jump:false,jet:false,shoot:false};
-let lastShot=0;
+    </div>
 
-function resize(){
- W=canvas.width=innerWidth;
- H=canvas.height=innerHeight;
-}
-resize();
-addEventListener("resize",resize);
+    <!-- GAME HUD -->
+    <div id="hud">
+        HP: <span id="hp">100</span>
+        |
+        SCORE: <span id="score">0</span>
+    </div>
 
-function startGame(){
- document.getElementById("menu").style.display="none";
- document.getElementById("controls").style.display="flex";
- player={x:100,y:H-130,vx:0,vy:0,hp:100,dir:1};
- bots=[];
- bullets=[];
- score=0;
- for(let i=0;i<4;i++)bots.push({x:W/2+i*130,y:H-130,hp:3,dir:-1});
- running=true;
- loop();
-}
+    <!-- MOBILE CONTROLS -->
+    <div class="controls" id="controls">
 
-function bind(id,key){
- const b=document.getElementById(id);
- b.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true});
- b.addEventListener("pointerup",()=>keys[key]=false);
- b.addEventListener("pointerleave",()=>keys[key]=false);
- b.addEventListener("pointercancel",()=>keys[key]=false);
-}
-bind("left","left");
-bind("right","right");
-bind("jump","jump");
-bind("jet","jet");
-bind("shoot","shoot");
+        <div class="group">
 
-document.getElementById("jet").addEventListener("pointerdown",()=>keys.jet=true);
+            <button id="left">◀</button>
 
-function drawPlayer(p,color){
- ctx.fillStyle=color;
- ctx.fillRect(p.x,p.y,30,43);
- ctx.fillStyle="#f4c59a";
- ctx.fillRect(p.x+5,p.y-15,21,19);
- ctx.fillStyle="#252525";
- ctx.fillRect(p.x+8,p.y+43,7,13);
- ctx.fillRect(p.x+19,p.y+43,7,13);
- ctx.fillStyle="#222";
- ctx.fillRect(p.x+(p.dir===1?23:-9),p.y+12,16,6);
-}
+            <button id="right">▶</button>
 
-function update(){
- const floor=H-70;
+        </div>
 
- if(keys.left){player.vx=-3;player.dir=-1}
- else if(keys.right){player.vx=3;player.dir=1}
- else player.vx*=.8;
+        <div class="group">
 
- if(keys.jump && player.y>=floor-55)player.vy=-10;
- if(keys.jet)player.vy-=.5;
+            <button id="jump">JUMP</button>
 
- player.vy+=.45;
- player.vy=Math.min(player.vy,9);
- player.x+=player.vx;
- player.y+=player.vy;
+            <button id="jet">JET</button>
 
- player.x=Math.max(0,Math.min(W-30,player.x));
- if(player.y>floor-55){player.y=floor-55;player.vy=0}
+            <button id="shoot">FIRE</button>
 
- if(keys.shoot && Date.now()-lastShot>250){
- bullets.push({x:player.x+15,y:player.y+15,vx:player.dir*9,owner:"player"});
- lastShot=Date.now();
- }
+        </div>
 
- bots.forEach(b=>{
-  b.x+=Math.sin(Date.now()/500+b.x)*1.3;
-  if(Math.abs(player.x-b.x)<400){
-   b.dir=player.x>b.x?1:-1;
-  }
- });
+    </div>
 
- bullets.forEach(b=>b.x+=b.vx);
+    <!-- GAME ENGINE -->
+    <script src="game.js"></script>
 
- bullets.forEach(b=>{
-  if(b.owner==="player"){
-   bots.forEach(bot=>{
-    if(Math.abs(b.x-bot.x)<25&&Math.abs(b.y-bot.y)<45&&bot.hp>0){
-     bot.hp--;
-     b.dead=true;
-     if(bot.hp<=0)score+=10;
-    }
-   });
-  }
- });
- bullets=bullets.filter(b=>!b.dead&&b.x>-20&&b.x<W+20);
- bots=bots.filter(b=>b.hp>0);
- if(bots.length<4){
-  bots.push({x:W-60,y:floor-55,hp:3,dir:-1});
- }
- document.getElementById("hp").textContent=player.hp;
- document.getElementById("score").textContent=score;
-}
-
-function draw(){
- ctx.clearRect(0,0,W,H);
- const floor=H-70;
-
- // Sky
- ctx.fillStyle="#82b8d0";
- ctx.fillRect(0,0,W,H);
-
- // Mountains
- ctx.fillStyle="#668a96";
- ctx.beginPath();
- ctx.moveTo(0,floor);
- for(let x=0;x<=W;x+=100)ctx.lineTo(x, floor-70-Math.sin(x*.015)*35);
- ctx.lineTo(W,H);
- ctx.fill();
-
- // Ground
- ctx.fillStyle="#526d43";
- ctx.fillRect(0,floor,W,70);
- ctx.fillStyle="#31452e";
- ctx.fillRect(0,floor+12,W,8);
-
- drawPlayer(player,"#273c55");
- bots.forEach(b=>drawPlayer(b,"#a52d32"));
-
- bullets.forEach(b=>{
-  ctx.fillStyle="#ffe66b";
-  ctx.fillRect(b.x,b.y,12,5);
- });
-}
-
-function loop(){
- if(!running)return;
- update();
- draw();
- requestAnimationFrame(loop);
-}
-</script>
 </body>
 </html>
