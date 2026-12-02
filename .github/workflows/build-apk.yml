@@ -28,6 +28,10 @@ jobs:
 
       - name: Prepare Game and Icon
         run: |
+          test -f index.html
+          test -f style.css
+          test -f game.js
+          test -f weapons.js
           test -f icon.png
           mkdir -p www assets
           cp index.html style.css game.js weapons.js www/
@@ -45,8 +49,27 @@ jobs:
           npx cap add android
 
       - name: Generate App Icon
+        run: npx capacitor-assets generate --android
+
+      - name: Set Landscape Orientation
         run: |
-          npx capacitor-assets generate --android
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          path = "android/app/src/main/AndroidManifest.xml"
+          tree = ET.parse(path)
+          root = tree.getroot()
+
+          ns = "{http://schemas.android.com/apk/res/android}"
+          activity = root.find("application/activity")
+
+          if activity is None:
+              raise SystemExit("MainActivity not found")
+
+          activity.set(ns + "screenOrientation", "landscape")
+
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
 
       - name: Sync Android
         run: npx cap sync android
