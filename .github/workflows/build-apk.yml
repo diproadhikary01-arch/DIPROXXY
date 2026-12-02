@@ -26,19 +26,30 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Prepare Game Files
+      - name: Prepare Game and Icon
         run: |
-          mkdir -p www
+          test -f icon.png
+          mkdir -p www assets
           cp index.html style.css game.js weapons.js www/
+          cp icon.png assets/icon.png
 
-      - name: Setup Capacitor
+      - name: Install Capacitor
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install --save-dev @capacitor/assets
 
+      - name: Initialize Android
+        run: |
           npx cap init DIPROXXY com.diproxxy.game --web-dir www
           npx cap add android
-          npx cap sync android
+
+      - name: Generate App Icon
+        run: |
+          npx capacitor-assets generate --android
+
+      - name: Sync Android
+        run: npx cap sync android
 
       - name: Build APK
         run: |
@@ -46,7 +57,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload DIPROXXY APK
         uses: actions/upload-artifact@v4
         with:
           name: DIPROXXY-APK
